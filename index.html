@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MovieNS - Your Movie Destination</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --primary-color: #e50914;
+            --font-color: #ffffff;
+            --font-color-dim: #a0a0a0;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --shadow-color: rgba(0, 0, 0, 0.5);
+            --font-family: 'Inter', sans-serif;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--font-color);
+            min-height: 100vh;
+        }
+        .site-header {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+            gap: 1rem; padding: 1rem 2rem; background-color: rgba(18, 18, 18, 0.8);
+            backdrop-filter: blur(10px); border-bottom: 1px solid var(--border-color);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .site-title {
+            font-size: 2rem; font-weight: 700; color: var(--primary-color);
+            text-transform: uppercase; letter-spacing: 1.5px;
+        }
+        .search-container { flex-grow: 1; max-width: 400px; }
+        #search-input {
+            width: 100%; padding: 0.75rem 1rem; border-radius: 20px;
+            border: 1px solid var(--border-color); background-color: var(--card-bg);
+            color: var(--font-color); font-size: 1rem; outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        #search-input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 10px rgba(229, 9, 20, 0.5);
+        }
+        .main-content { padding: 2rem; max-width: 1600px; margin: 0 auto; }
+        #movie-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+        .movie-card {
+            background-color: var(--card-bg); border-radius: 8px; overflow: hidden;
+            cursor: pointer; transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative; border: 1px solid var(--border-color);
+        }
+        .movie-card:hover { transform: scale(1.05); box-shadow: 0 8px 30px var(--shadow-color); z-index: 10; }
+        .movie-card img { width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; display: block; }
+        .movie-card .title { padding: 0.75rem; font-size: 1rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #loader, #no-results { text-align: center; padding: 4rem; font-size: 1.2rem; color: var(--font-color-dim); }
+        #no-results { display: none; }
+        .spinner {
+            border: 4px solid var(--border-color); border-top: 4px solid var(--primary-color);
+            border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 0 auto 1rem;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        #video-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.85); display: none; align-items: center; justify-content: center; z-index: 1000; backdrop-filter: blur(5px); }
+        .modal-content { background-color: var(--bg-color); padding: 1rem; border-radius: 8px; position: relative; width: 90%; max-width: 960px; box-shadow: 0 10px 40px var(--shadow-color); }
+        #close-modal { position: absolute; top: -15px; right: -15px; font-size: 2.5rem; color: var(--font-color); cursor: pointer; background-color: var(--card-bg); border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; line-height: 1; border: 1px solid var(--border-color); }
+        #modal-movie-title { font-size: 1.5rem; margin-bottom: 1rem; }
+        #modal-player-container { position: relative; padding-top: 56.25%; background-color: #000; }
+        #modal-player-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; }
+        .prompt-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.95); z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: center; color: white; text-align: center; padding: 1rem; }
+        .prompt-overlay svg { width: 64px; height: 64px; margin-bottom: 1.5rem; }
+        .prompt-overlay p { font-size: 1.1rem; margin-bottom: 1.5rem; }
+        .prompt-overlay .open-browser-btn { background-color: var(--primary-color); color: var(--font-color); border: none; padding: 0.8rem 1.5rem; border-radius: 25px; font-size: 1rem; font-weight: 600; cursor: pointer; text-decoration: none; transition: background-color 0.2s; }
+        .prompt-overlay .open-browser-btn:hover { background-color: #ff3b45; }
+        #rotate-prompt svg { animation: rotate-anim 2.5s ease-in-out infinite; }
+        @keyframes rotate-anim { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-90deg); } }
+        .site-footer { margin-top: 2rem; padding: 1.5rem; text-align: center; font-size: 0.9rem; color: var(--font-color-dim); border-top: 1px solid var(--border-color); }
+        @media (max-width: 768px) { .site-header { padding: 1rem; flex-direction: column; } .main-content { padding: 1rem; } #movie-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; } .modal-content { width: 95%; padding: 0.5rem; } #modal-movie-title { font-size: 1.2rem; margin-bottom: 0.5rem; padding: 0 0.5rem;} }
+        @media (max-width: 480px) { #movie-grid { grid-template-columns: repeat(2, 1fr); } .site-title { font-size: 1.5rem; } }
+    </style>
+</head>
+<body>
+
+    <header class="site-header">
+        <h1 class="site-title">MovieNS</h1>
+        <div class="search-container">
+            <input type="search" id="search-input" placeholder="Search for movies...">
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div id="loader">
+            <div class="spinner"></div>
+            <p>Loading Movies...</p>
+        </div>
+        <div id="movie-grid"></div>
+        <div id="no-results">
+            <p>No movies found matching your search.</p>
+        </div>
+    </main>
+
+    <div id="video-modal">
+        <div class="modal-content">
+            <span id="close-modal">&times;</span>
+            <h3 id="modal-movie-title"></h3>
+            <div id="modal-player-container"></div>
+        </div>
+    </div>
+
+    <div id="browser-prompt" class="prompt-overlay">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white"><path d="M19,4H5A3,3,0,0,0,2,7V17a3,3,0,0,0,3,3H19a3,3,0,0,0,3-3V7A3,3,0,0,0,19,4ZM5,6H19a1,1,0,0,1,1,1V9H4V7A1,1,0,0,1,5,6Zm14,12H5a1,1,0,0,1-1-1V11H20v6A1,1,0,0,1,19,18Z"/></svg>
+        <p>সেরা অভিজ্ঞতার জন্য, মুভিটি আপনার ফোনের ব্রাউজারে দেখুন।</p>
+        <a href="#" id="open-in-browser-link" class="open-browser-btn" target="_blank" rel="noopener noreferrer">ব্রাউজারে খুলুন</a>
+    </div>
+
+    <div id="rotate-prompt" class="prompt-overlay">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white"><path d="M21.64,11.12a1,1,0,0,0-.82-.21,1,1,0,0,0-.61.45L18.42,14H16a1,1,0,0,0,0,2h4a1,1,0,0,0,.92-.62,1,1,0,0,0-.2-1.09l-1.44-1.87,1.1-1.1A9,9,0,0,0,4.3,20.3a1,1,0,1,0,1.41-1.41A7,7,0,0,1,18.2,5.28l-1.5,1.5a1,1,0,0,0,0,1.41,1,1,0,0,0,.71.29,1,1,0,0,0,.7-.29l3-3A1,1,0,0,0,21.64,11.12Z"/></svg>
+        <p>ভিডিওটি ফুলস্ক্রিন দেখতে আপনার ডিভাইসটি ঘোরান।</p>
+    </div>
+
+    <footer class="site-footer">
+        <p>&copy; <span id="current-year"></span> MovieNS. All rights reserved.</p>
+    </footer>
+
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+    <script type='text/javascript' src='//excellentpartialarm.com/99/1b/72/991b7257be1770b49bf046f29cb2c378.js'></script>
+    
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCkWU1odcES7eKQKUgPcYF9s0hICzr5U2A",
+            authDomain: "moviens-8664c.firebaseapp.com",
+            projectId: "moviens-8664c",
+            storageBucket: "moviens-8664c.firebasestorage.app",
+            messagingSenderId: "580035094825",
+            appId: "1:580035094825:web:3e6536a08a2bae3df06f38",
+            measurementId: "G-TCLQJJJDWN"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const movieGrid = document.getElementById('movie-grid');
+            const loader = document.getElementById('loader');
+            const noResults = document.getElementById('no-results');
+            const searchInput = document.getElementById('search-input');
+            const videoModal = document.getElementById('video-modal');
+            const closeModalBtn = document.getElementById('close-modal');
+            const modalPlayerContainer = document.getElementById('modal-player-container');
+            const modalMovieTitle = document.getElementById('modal-movie-title');
+            const rotatePrompt = document.getElementById('rotate-prompt');
+            const browserPrompt = document.getElementById('browser-prompt');
+            const openInBrowserLink = document.getElementById('open-in-browser-link');
+
+            let allMovies = []; 
+            let pendingMovieId = null;
+
+            function isInAppBrowser() {
+                const userAgent = navigator.userAgent || navigator.vendor || window.opera;
+                return /WebView|Instagram|FBAN|FBAV|TikTok/i.test(userAgent);
+            }
+
+            async function fetchMovies() {
+                loader.style.display = 'block';
+                movieGrid.innerHTML = '';
+                noResults.style.display = 'none';
+                try {
+                    const snapshot = await db.collection('movies').get();
+                    if (snapshot.empty) {
+                        loader.innerHTML = '<p>No movies available.</p>';
+                        return;
+                    }
+                    allMovies = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    displayMovies(allMovies);
+                } catch (error) {
+                    console.error("Error fetching movies: ", error);
+                    loader.innerHTML = '<p>Failed to load movies.</p>';
+                } finally {
+                    loader.style.display = 'none';
+                }
+            }
+
+            function displayMovies(movies) {
+                movieGrid.innerHTML = '';
+                noResults.style.display = movies.length === 0 ? 'block' : 'none';
+                movies.forEach(movie => {
+                    const movieCard = document.createElement('div');
+                    movieCard.className = 'movie-card';
+                    movieCard.dataset.id = movie.id;
+                    movieCard.innerHTML = `
+                        <img src="${movie.posterUrl}" alt="${movie.title} Poster" loading="lazy">
+                        <div class="title">${movie.title}</div>
+                    `;
+                    movieCard.addEventListener('click', () => openModal(movie.id));
+                    movieGrid.appendChild(movieCard);
+                });
+            }
+
+            function getEmbedUrl(url) {
+                if (!url) return null;
+                const youtubeRegex = /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?)\/|\S*?[?&]v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+                let match = url.match(youtubeRegex);
+                if (match) return `https://www.youtube.com/embed/${match[1]}?autoplay=1&rel=0`;
+                const bilibiliRegex = /bilibili\.com\/video\/(BV[a-zA-Z0-9]+)/;
+                match = url.match(bilibiliRegex);
+                if (match) return `//player.bilibili.com/player.html?bvid=${match[1]}&page=1&autoplay=0`;
+                return null;
+            }
+
+            function enterFullscreen(element) {
+                if (element.requestFullscreen) element.requestFullscreen();
+                else if (element.webkitRequestFullscreen) element.webkitRequestFullscreen();
+                else if (element.msRequestFullscreen) element.msRequestFullscreen();
+            }
+
+            function playMovie(movieId) {
+                const movie = allMovies.find(m => m.id === movieId);
+                if (!movie) return;
+                const embedUrl = getEmbedUrl(movie.videoUrl);
+                if (!embedUrl) {
+                    alert('Video source not supported.');
+                    return;
+                }
+                modalMovieTitle.textContent = movie.title;
+                modalPlayerContainer.innerHTML = `<iframe src="${embedUrl}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+                videoModal.style.display = 'flex';
+                enterFullscreen(modalPlayerContainer);
+            }
+
+            function openModal(movieId) {
+                if (isInAppBrowser()) {
+                    openInBrowserLink.href = window.location.href;
+                    browserPrompt.style.display = 'flex';
+                    return;
+                }
+                
+                const isMobilePortrait = window.matchMedia("(orientation: portrait)").matches && window.innerWidth < 768;
+                if (isMobilePortrait) {
+                    pendingMovieId = movieId;
+                    rotatePrompt.style.display = 'flex';
+                } else {
+                    playMovie(movieId);
+                }
+            }
+
+            function closeModal() {
+                if (document.fullscreenElement) document.exitFullscreen();
+                videoModal.style.display = 'none';
+                rotatePrompt.style.display = 'none';
+                browserPrompt.style.display = 'none';
+                modalPlayerContainer.innerHTML = '';
+                pendingMovieId = null;
+            }
+
+            // Event Listeners
+            searchInput.addEventListener('input', (e) => {
+                const searchTerm = e.target.value.toLowerCase().trim();
+                const filteredMovies = allMovies.filter(movie => movie.title.toLowerCase().includes(searchTerm));
+                displayMovies(filteredMovies);
+            });
+            closeModalBtn.addEventListener('click', closeModal);
+            document.addEventListener('keydown', (e) => { if (e.key === "Escape") closeModal(); });
+            document.addEventListener('fullscreenchange', () => {
+                if (!document.fullscreenElement && videoModal.style.display === 'flex') closeModal();
+            });
+            window.matchMedia("(orientation: landscape)").addEventListener("change", e => {
+                if (e.matches && pendingMovieId) {
+                    rotatePrompt.style.display = 'none';
+                    playMovie(pendingMovieId);
+                    pendingMovieId = null;
+                }
+            });
+
+            document.getElementById('current-year').textContent = new Date().getFullYear();
+            fetchMovies();
+        });
+    </script>
+</body>
+</html>
